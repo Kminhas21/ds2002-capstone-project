@@ -41,7 +41,7 @@ TODO
 
 ## API
 
-Live at **https://kminhas21.pythonanywhere.com** (interactive docs at [/docs](https://kminhas21.pythonanywhere.com/docs)). It reads only `acc.db` and never calls Torvik or ESPN.
+Live at **https://kminhas21.pythonanywhere.com** (interactive docs at [/docs](https://kminhas21.pythonanywhere.com/docs)). It reads only `acc.db` and never calls Torvik or ESPN. **Status:** until the ESPN games and the name crosswalk are loaded, `acc.db` holds ratings only, so `/teams`, `/games` and `/leaders` return empty lists and team lookups return 404.
 
 | Route | Returns |
 |---|---|
