@@ -1,0 +1,9 @@
+pandas
+requests
+matplotlib
+jupyter
+ipykernel
+fastapi
+uvicorn
+httpx
+pytest
