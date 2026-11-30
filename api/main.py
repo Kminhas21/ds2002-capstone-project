@@ -47,3 +47,45 @@ def games(date: str):
         (date,),
     )
     return [{**r, "neutral": bool(r["neutral"])} for r in rows]
+
+
+NEWEST = "(SELECT MAX(snapshot_date) FROM ratings)"  # "current rating" = newest snapshot (docs/SPEC.md)
+
+
+def find_team(team):
+    """A team row by ESPN name (any case) or ESPN id, or 404."""
+    rows = query(
+        "SELECT team_id, espn_name, torvik_name, is_acc FROM teams "
+        "WHERE lower(espn_name) = lower(?) OR CAST(team_id AS TEXT) = ?",
+        (team, team),
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"unknown team: {team}")
+    return rows[0]
+
+
+@app.get("/teams/{team}")
+def team_summary(team: str):
+    """One team's record, current rating and last five games."""
+    t = find_team(team)
+    summary = query(
+        f"""SELECT COALESCE(SUM(tg.won), 0) AS wins, COUNT(tg.game_id) - COALESCE(SUM(tg.won), 0) AS losses,
+                   r.snapshot_date, r.adjoe - r.adjde AS adj_em, r.barthag
+            FROM teams t
+            LEFT JOIN team_games tg ON tg.team_id = t.team_id
+            LEFT JOIN ratings r ON r.torvik_name = t.torvik_name AND r.snapshot_date = {NEWEST}
+            WHERE t.team_id = ?""",
+        (t["team_id"],),
+    )[0]
+    last_five = query(
+        """SELECT g.game_date, o.espn_name AS opponent, tg.site, tg.pts_for, tg.pts_against, tg.margin
+           FROM team_games tg
+           JOIN games g ON g.game_id = tg.game_id
+           JOIN teams o ON o.team_id = tg.opponent_id
+           WHERE tg.team_id = ?
+           ORDER BY g.game_date DESC, g.start_utc DESC
+           LIMIT 5""",
+        (t["team_id"],),
+    )
+    return {"team": t["espn_name"], "team_id": t["team_id"], "is_acc": bool(t["is_acc"]), **summary,
+            "last_five": last_five}

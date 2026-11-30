@@ -23,6 +23,17 @@ GAMES = [  # game_id, game_date (Eastern), start_utc, home_id, away_id, home_sco
     (2, '2026-11-14', '2026-11-14T21:00Z', 150, 9001, 95, 50, 0, 0),
     (3, '2026-11-20', '2026-11-21T00:30Z', 150, 258, 70, 72, 1, 1),
 ]
+TEAM_GAMES = [  # game_id, team_id, opponent_id, site, pts_for, pts_against, margin, won
+    (1, 258, 47, 'home', 80, 61, 19, 1), (1, 47, 258, 'away', 61, 80, -19, 0),
+    (2, 150, 9001, 'home', 95, 50, 45, 1), (2, 9001, 150, 'away', 50, 95, -45, 0),
+    (3, 150, 258, 'neutral', 70, 72, -2, 0), (3, 258, 150, 'neutral', 72, 70, 2, 1),
+]
+RATINGS = [  # torvik_name, snapshot_date, adjoe, adjde, barthag  (Duke favored on Nov 10, Virginia on Nov 28)
+    ('Virginia', '2026-11-10', 120.0, 95.0, 0.93), ('Duke', '2026-11-10', 121.0, 92.0, 0.96),
+    ('Howard', '2026-11-10', 98.0, 110.0, 0.21),
+    ('Virginia', '2026-11-28', 124.0, 96.0, 0.95), ('Duke', '2026-11-28', 121.0, 94.0, 0.94),
+    ('Howard', '2026-11-28', 97.0, 111.0, 0.18),
+]
 
 
 @pytest.fixture
@@ -32,6 +43,10 @@ def client(tmp_path, monkeypatch):
     con.executescript(SCHEMA)
     con.executemany('INSERT INTO teams VALUES (?, ?, ?, ?)', TEAMS)
     con.executemany('INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', GAMES)
+    con.executemany('INSERT INTO team_games (game_id, team_id, opponent_id, site, pts_for, pts_against, margin, won) '
+                    'VALUES (?, ?, ?, ?, ?, ?, ?, ?)', TEAM_GAMES)
+    con.executemany('INSERT INTO ratings (torvik_name, snapshot_date, adjoe, adjde, barthag) VALUES (?, ?, ?, ?, ?)',
+                    RATINGS)
     con.commit()
     con.close()
     monkeypatch.setattr(main, 'DB_PATH', db)
@@ -73,3 +88,38 @@ def test_missing_database_is_a_readable_503(client, monkeypatch, tmp_path):
     r = client.get('/games', params={'date': '2026-11-14'})
     assert r.status_code == 503
     assert r.json() == {'detail': 'database unavailable'}
+
+
+def test_team_by_name_in_any_case_has_summary_and_last_games(client):
+    r = client.get('/teams/vIrGiNiA')
+    assert r.status_code == 200
+    assert r.json() == {
+        'team': 'Virginia', 'team_id': 258, 'is_acc': True, 'wins': 2, 'losses': 0,
+        'snapshot_date': '2026-11-28', 'adj_em': 28.0, 'barthag': 0.95,
+        'last_five': [  # newest first
+            {'game_date': '2026-11-20', 'opponent': 'Duke', 'site': 'neutral', 'pts_for': 72, 'pts_against': 70, 'margin': 2},
+            {'game_date': '2026-11-14', 'opponent': 'Howard', 'site': 'home', 'pts_for': 80, 'pts_against': 61, 'margin': 19},
+        ],
+    }
+
+
+def test_team_by_espn_id(client):
+    assert client.get('/teams/258').json()['team'] == 'Virginia'
+
+
+def test_unknown_team_is_404(client):
+    r = client.get('/teams/Gonzaga')
+    assert r.status_code == 404
+    assert r.json() == {'detail': 'unknown team: Gonzaga'}
+
+
+@pytest.mark.parametrize('attack', ["Virginia' OR '1'='1", "x'; DROP TABLE teams; --"])
+def test_sql_in_a_team_name_is_404_and_changes_nothing(client, attack):
+    assert client.get(f'/teams/{attack}').status_code == 404
+    assert client.get('/teams/Duke').status_code == 200  # teams table still there
+    assert len(client.get('/games', params={'date': '2026-11-14'}).json()) == 2
+
+
+def test_unrated_team_has_record_but_no_rating(client):
+    body = client.get('/teams/bridgewater').json()
+    assert (body['wins'], body['losses'], body['adj_em'], body['barthag']) == (0, 1, None, None)
