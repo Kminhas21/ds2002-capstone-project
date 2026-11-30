@@ -17,6 +17,8 @@ TEAMS = [  # team_id, espn_name, torvik_name, is_acc
     (150, 'Duke', 'Duke', 1),
     (47, 'Howard', 'Howard', 0),
     (9001, 'Bridgewater', None, 0),  # non-Division I, no rating
+    (221, 'Pittsburgh', 'Pittsburgh', 1),
+    (228, 'Clemson', 'Clemson', 1),
 ]
 GAMES = [  # game_id, game_date (Eastern), start_utc, home_id, away_id, home_score, away_score, neutral, conference_game
     (1, '2026-11-14', '2026-11-15T00:00Z', 258, 47, 80, 61, 0, 0),
@@ -26,18 +28,31 @@ GAMES = [  # game_id, game_date (Eastern), start_utc, home_id, away_id, home_sco
     (10 + i, day, utc, 150, 47, 60 + i, 50, 0, 0) for i, (day, utc) in enumerate([
         ('2026-11-21', '2026-11-22T00:00Z'), ('2026-11-22', '2026-11-23T00:00Z'), ('2026-11-23', '2026-11-24T00:00Z'),
         ('2026-11-24', '2026-11-25T00:00Z'), ('2026-11-25', '2026-11-25T17:00Z'), ('2026-11-25', '2026-11-26T00:00Z')])
+] + [  # Pittsburgh 1-0 and Clemson 3-1, all against Howard: the two soft schedules
+    (20, '2026-11-05', '2026-11-06T00:00Z', 221, 47, 70, 60, 0, 0),
+    (21, '2026-11-06', '2026-11-07T00:00Z', 228, 47, 70, 60, 0, 0),
+    (22, '2026-11-07', '2026-11-08T00:00Z', 228, 47, 70, 60, 0, 0),
+    (23, '2026-11-08', '2026-11-09T00:00Z', 228, 47, 70, 60, 0, 0),
+    (24, '2026-11-09', '2026-11-10T00:00Z', 47, 228, 70, 60, 0, 0),
 ]
 TEAM_GAMES = [  # game_id, team_id, opponent_id, site, pts_for, pts_against, margin, won
     (1, 258, 47, 'home', 80, 61, 19, 1), (1, 47, 258, 'away', 61, 80, -19, 0),
     (2, 150, 9001, 'home', 95, 50, 45, 1), (2, 9001, 150, 'away', 50, 95, -45, 0),
     (3, 150, 258, 'neutral', 70, 72, -2, 0), (3, 258, 150, 'neutral', 72, 70, 2, 1),
 ] + [row for i in range(6) for row in ((10 + i, 150, 47, 'home', 60 + i, 50, 10 + i, 1),
-                                        (10 + i, 47, 150, 'away', 50, 60 + i, -10 - i, 0))]
+                                        (10 + i, 47, 150, 'away', 50, 60 + i, -10 - i, 0))] + [
+    (20, 221, 47, 'home', 70, 60, 10, 1), (20, 47, 221, 'away', 60, 70, -10, 0),
+    (21, 228, 47, 'home', 70, 60, 10, 1), (21, 47, 228, 'away', 60, 70, -10, 0),
+    (22, 228, 47, 'home', 70, 60, 10, 1), (22, 47, 228, 'away', 60, 70, -10, 0),
+    (23, 228, 47, 'home', 70, 60, 10, 1), (23, 47, 228, 'away', 60, 70, -10, 0),
+    (24, 47, 228, 'home', 70, 60, 10, 1), (24, 228, 47, 'away', 60, 70, -10, 0),
+]
 RATINGS = [  # torvik_name, snapshot_date, adjoe, adjde, barthag  (Duke favored on Nov 10, Virginia on Nov 28)
     ('Virginia', '2026-11-10', 120.0, 95.0, 0.93), ('Duke', '2026-11-10', 121.0, 92.0, 0.96),
     ('Howard', '2026-11-10', 98.0, 110.0, 0.21),
     ('Virginia', '2026-11-28', 124.0, 96.0, 0.95), ('Duke', '2026-11-28', 121.0, 94.0, 0.94),
     ('Howard', '2026-11-28', 97.3, 111.1, 0.18),  # decimals: 97.3 - 111.1 is -13.799999999999997 in floats
+    ('Pittsburgh', '2026-11-28', 110.0, 100.0, 0.75), ('Clemson', '2026-11-28', 112.0, 99.0, 0.80),
 ]
 
 
@@ -170,3 +185,21 @@ def test_last_five_is_the_five_newest_games_latest_tipoff_first(client):
     games = client.get('/teams/duke').json()['last_five']
     assert [(g['game_date'], g['pts_for']) for g in games] == [
         ('2026-11-25', 65), ('2026-11-25', 64), ('2026-11-24', 63), ('2026-11-23', 62), ('2026-11-22', 61)]
+
+
+def test_teams_lists_every_acc_team_with_record_rating_schedule_and_label(client):
+    # average opponent barthag (newest snapshot, unrated opponents left out):
+    #   Virginia (Howard .18, Duke .94) = .56 -> top third;  Duke (Virginia .95, Howard .18 x6) = .29 -> middle
+    #   Pittsburgh and Clemson (Howard only) = .18 -> bottom third
+    r = client.get('/teams')
+    assert r.status_code == 200
+    assert r.json() == [
+        {'team': 'Clemson', 'team_id': 228, 'wins': 3, 'losses': 1, 'win_pct': 0.75, 'adj_em': 13.0,
+         'avg_opp_barthag': 0.18, 'label': 'record flatters'},
+        {'team': 'Duke', 'team_id': 150, 'wins': 7, 'losses': 1, 'win_pct': 0.875, 'adj_em': 27.0,
+         'avg_opp_barthag': 0.29, 'label': 'battle-tested'},
+        {'team': 'Pittsburgh', 'team_id': 221, 'wins': 1, 'losses': 0, 'win_pct': 1.0, 'adj_em': 10.0,
+         'avg_opp_barthag': 0.18, 'label': 'unbeaten, soft schedule'},
+        {'team': 'Virginia', 'team_id': 258, 'wins': 2, 'losses': 0, 'win_pct': 1.0, 'adj_em': 28.0,
+         'avg_opp_barthag': 0.56, 'label': 'proven'},
+    ]

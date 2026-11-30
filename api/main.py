@@ -114,3 +114,39 @@ def matchup(a: str, b: str):
     favorite = ra["team"] if ra["barthag"] > rb["barthag"] else rb["team"] if rb["barthag"] > ra["barthag"] else None
     return {"snapshot_date": snapshot_date, "a": ra, "b": rb, "favorite": favorite,
             "adj_em_gap": round(abs(ra["adj_em"] - rb["adj_em"]), 2)}
+
+
+@app.get("/teams")
+def teams():
+    """All ACC teams: record, current efficiency margin, average opponent Barthag and a label."""
+    rows = query(
+        f"""SELECT t.espn_name AS team, t.team_id,
+                   COALESCE(SUM(tg.won), 0) AS wins, COUNT(tg.game_id) - COALESCE(SUM(tg.won), 0) AS losses,
+                   ROUND(r.adjoe - r.adjde, 2) AS adj_em,
+                   ROUND(AVG(opp.barthag), 3) AS avg_opp_barthag  -- AVG skips unrated opponents
+            FROM teams t
+            LEFT JOIN ratings r ON r.torvik_name = t.torvik_name AND r.snapshot_date = {NEWEST}
+            LEFT JOIN team_games tg ON tg.team_id = t.team_id
+            LEFT JOIN teams o ON o.team_id = tg.opponent_id
+            LEFT JOIN ratings opp ON opp.torvik_name = o.torvik_name AND opp.snapshot_date = {NEWEST}
+            WHERE t.is_acc = 1
+            GROUP BY t.team_id
+            ORDER BY t.espn_name"""
+    )
+    # schedule rank among the ACC teams, hardest first; a team with no rated opponents ranks last
+    by_schedule = sorted(rows, key=lambda r: (r["avg_opp_barthag"] is None, -(r["avg_opp_barthag"] or 0)))
+    n = len(rows)
+    for rank, r in enumerate(by_schedule, start=1):
+        games = r["wins"] + r["losses"]
+        r["win_pct"] = round(r["wins"] / games, 3) if games else None
+        top, bottom = rank <= n / 3, rank > 2 * n / 3  # thirds: top 6 and bottom 6 of 18
+        winning = r["win_pct"] is not None and r["win_pct"] >= 0.7
+        if games and r["losses"] == 0 and bottom:
+            r["label"] = "unbeaten, soft schedule"
+        elif winning and top:
+            r["label"] = "proven"
+        elif winning and bottom:
+            r["label"] = "record flatters"
+        else:
+            r["label"] = "battle-tested"
+    return rows
