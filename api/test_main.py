@@ -19,6 +19,7 @@ TEAMS = [  # team_id, espn_name, torvik_name, is_acc
     (9001, 'Bridgewater', None, 0),  # non-Division I, no rating
     (221, 'Pittsburgh', 'Pittsburgh', 1),
     (228, 'Clemson', 'Clemson', 1),
+    (2329, 'Lehigh', 'Lehigh', 0),  # long-decimal ratings, no games
 ]
 GAMES = [  # game_id, game_date (Eastern), start_utc, home_id, away_id, home_score, away_score, neutral, conference_game
     (1, '2026-11-14', '2026-11-15T00:00Z', 258, 47, 80, 61, 0, 0),
@@ -65,6 +66,7 @@ RATINGS = [  # torvik_name, snapshot_date, adjoe, adjde, barthag  (Duke favored 
     ('Virginia', '2026-11-28', 124.0, 96.0, 0.95), ('Duke', '2026-11-28', 121.0, 94.0, 0.94),
     ('Howard', '2026-11-28', 97.3, 111.1, 0.18),  # decimals: 97.3 - 111.1 is -13.799999999999997 in floats
     ('Pittsburgh', '2026-11-28', 110.0, 100.0, 0.75), ('Clemson', '2026-11-28', 112.0, 99.0, 0.80),
+    ('Lehigh', '2026-11-28', 101.23456, 99.87654, 0.5123456),
 ]
 
 
@@ -246,3 +248,20 @@ def test_each_stat_reads_its_own_column(client, stat, per_game):
 
 def test_a_player_counts_only_games_where_the_stat_was_recorded(client):
     assert 'Spotty' not in [p['player'] for p in client.get('/leaders', params={'stat': 'blocks'}).json()]
+
+
+def test_ratings_are_rounded_for_display(client):
+    assert client.get('/teams/lehigh').json()['barthag'] == 0.512
+    a = client.get('/matchup', params={'a': 'Lehigh', 'b': 'Howard'}).json()['a']
+    assert a == {'team': 'Lehigh', 'adjoe': 101.23, 'adjde': 99.88, 'adj_em': 1.36, 'barthag': 0.512}
+
+
+def test_favorite_uses_unrounded_barthag(client, tmp_path):
+    # 0.9001 and 0.9004 both round to 0.900, but Virginia is still the favorite
+    con = sqlite3.connect(main.DB_PATH)
+    con.execute("UPDATE ratings SET barthag = 0.9004 WHERE torvik_name = 'Virginia' AND snapshot_date = '2026-11-28'")
+    con.execute("UPDATE ratings SET barthag = 0.9001 WHERE torvik_name = 'Duke' AND snapshot_date = '2026-11-28'")
+    con.commit()
+    con.close()
+    body = client.get('/matchup', params={'a': 'Duke', 'b': 'Virginia'}).json()
+    assert (body['a']['barthag'], body['b']['barthag'], body['favorite']) == (0.9, 0.9, 'Virginia')
