@@ -1,0 +1,49 @@
+"""API tests: real HTTP requests against a tiny database built from sql/schema.sql.
+
+Run from the repo root:  .venv/Scripts/python -m pytest api
+"""
+import sqlite3
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+import main
+
+SCHEMA = (Path(__file__).resolve().parent.parent / 'sql' / 'schema.sql').read_text()
+
+TEAMS = [  # team_id, espn_name, torvik_name, is_acc
+    (258, 'Virginia', 'Virginia', 1),
+    (150, 'Duke', 'Duke', 1),
+    (47, 'Howard', 'Howard', 0),
+    (9001, 'Bridgewater', None, 0),  # non-Division I, no rating
+]
+GAMES = [  # game_id, game_date (Eastern), start_utc, home_id, away_id, home_score, away_score, neutral, conference_game
+    (1, '2026-11-14', '2026-11-15T00:00Z', 258, 47, 80, 61, 0, 0),
+    (2, '2026-11-14', '2026-11-14T21:00Z', 150, 9001, 95, 50, 0, 0),
+    (3, '2026-11-20', '2026-11-21T00:30Z', 150, 258, 70, 72, 1, 1),
+]
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    db = tmp_path / 'acc.db'
+    con = sqlite3.connect(db)
+    con.executescript(SCHEMA)
+    con.executemany('INSERT INTO teams VALUES (?, ?, ?, ?)', TEAMS)
+    con.executemany('INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', GAMES)
+    con.commit()
+    con.close()
+    monkeypatch.setattr(main, 'DB_PATH', db)
+    return TestClient(main.app)
+
+
+def test_games_on_a_date_lists_both_teams_and_scores(client):
+    r = client.get('/games', params={'date': '2026-11-14'})
+    assert r.status_code == 200
+    assert r.json() == [  # ordered by start time: Duke tipped off before Virginia
+        {'game_id': 2, 'game_date': '2026-11-14', 'home_team': 'Duke', 'home_score': 95,
+         'away_team': 'Bridgewater', 'away_score': 50, 'neutral': False},
+        {'game_id': 1, 'game_date': '2026-11-14', 'home_team': 'Virginia', 'home_score': 80,
+         'away_team': 'Howard', 'away_score': 61, 'neutral': False},
+    ]
