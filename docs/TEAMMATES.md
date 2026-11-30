@@ -72,6 +72,7 @@ Do not rename columns or add tables without telling Kabir. The SQL questions and
 - **Scratch notebooks:** Kabir uses 01-09 and 30+, Todd uses 10-19, Russell uses 20-29. Use the name format `notebooks/scratch/NN_short_name.ipynb`.
 - **Finished work** moves into the matching section of `acc_reality_check.ipynb` (the graded notebook) in its own commit.
 - **Before committing a notebook,** run Restart & Run All so the saved outputs come from one clean run.
+- **`acc.db` shows as changed after every notebook run,** even when the data is identical, because SQLite rewrites the file. Commit it only when your load actually changed the data; otherwise run `git restore acc.db`.
 - **Commits:** small and plain, e.g. `Add notebook 20: pull ESPN scoreboard Nov 1 to today`.
 - **Decision log:** every choice that changes the data, with the number of rows it affected (see the end of notebooks 01 and 03).
 - **Check-ins:** fill your own sections of the Nov 18 / Nov 20 check-in notebooks.
