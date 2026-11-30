@@ -10,6 +10,8 @@ DS2002 capstone (Fall 2026). Which ACC men's basketball teams are as good as the
 |---|---|
 | `acc_reality_check.ipynb` | **The deliverable:** extract, transform, load, Q1-Q6, decision log, API chart, reflection |
 | `acc.db` | SQLite database the answers and the API come from |
+| `sql/schema.sql` | The six table definitions every notebook and the API build from |
+| `docs/SPEC.md` | Team contract: table columns, keys, date rules, API behavior |
 | `api/` | FastAPI app (`main.py`, `requirements.txt`) deployed to PythonAnywhere |
 | `notebooks/scratch/` | Working notebooks, in the order the work was done |
 | `data/raw/torvik/` | Saved Torvik ratings snapshots, one file per date |
