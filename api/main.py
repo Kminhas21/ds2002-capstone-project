@@ -26,7 +26,7 @@ def query(sql, params=()):
 @app.get("/games")
 def games(date: str):
     """Every game on one Eastern date (YYYY-MM-DD), with both teams and both scores."""
-    # exact pattern first (Python 3.11 would also accept 20261114, PythonAnywhere's 3.10 would not), then a real date
+    # exact pattern first (strptime alone accepts 2026-1-5), then a real calendar date (rejects 2026-02-30)
     try:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
             raise ValueError
