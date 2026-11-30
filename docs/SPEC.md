@@ -163,5 +163,5 @@ CREATE TABLE IF NOT EXISTS player_games (
 
 ## Further Notes
 
-- The brief's scoreboard request for Nov 14 returned only 3 games, which looks low. Russell should confirm the scoreboard returns every ACC game before the extract is trusted.
+- The scoreboard with `groups=2` was checked against the full Division I scoreboard on Nov 10, 14 and 25: it returned every ACC game each day (Nov 14 really had only 3).
 - Today's time-machine file was not published yet when checked (Nov 29), so the backfill end date moves forward as days are published.
