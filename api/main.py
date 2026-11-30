@@ -1,8 +1,10 @@
 """ACC Reality Check API. Reads only acc.db; never calls Torvik or ESPN."""
+import re
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 HERE = Path(__file__).resolve().parent
 # PythonAnywhere: acc.db uploaded next to main.py. Repo: acc.db at the repo root.
@@ -24,6 +26,13 @@ def query(sql, params=()):
 @app.get("/games")
 def games(date: str):
     """Every game on one Eastern date (YYYY-MM-DD), with both teams and both scores."""
+    # exact pattern first (Python 3.11 would also accept 20261114, PythonAnywhere's 3.10 would not), then a real date
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            raise ValueError
+        datetime.strptime(date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="date must be a real date written YYYY-MM-DD")
     rows = query(
         """SELECT g.game_id, g.game_date, h.espn_name AS home_team, g.home_score,
                   a.espn_name AS away_team, g.away_score, g.neutral

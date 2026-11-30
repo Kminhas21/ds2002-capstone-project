@@ -47,3 +47,16 @@ def test_games_on_a_date_lists_both_teams_and_scores(client):
         {'game_id': 1, 'game_date': '2026-11-14', 'home_team': 'Virginia', 'home_score': 80,
          'away_team': 'Howard', 'away_score': 61, 'neutral': False},
     ]
+
+
+def test_games_on_a_day_with_no_games_is_an_empty_list(client):
+    r = client.get('/games', params={'date': '2026-11-15'})
+    assert r.status_code == 200
+    assert r.json() == []
+
+
+@pytest.mark.parametrize('bad', ['2026-13-40', '2026-02-30', 'nov5', '20261114', '2026-1-5', ''])
+def test_games_with_a_malformed_date_is_400(client, bad):
+    r = client.get('/games', params={'date': bad})
+    assert r.status_code == 400
+    assert 'YYYY-MM-DD' in r.json()['detail']
