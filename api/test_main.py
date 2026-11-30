@@ -47,6 +47,13 @@ TEAM_GAMES = [  # game_id, team_id, opponent_id, site, pts_for, pts_against, mar
     (23, 228, 47, 'home', 70, 60, 10, 1), (23, 47, 228, 'away', 60, 70, -10, 0),
     (24, 47, 228, 'home', 70, 60, 10, 1), (24, 228, 47, 'away', 60, 70, -10, 0),
 ]
+PLAYER_GAMES = [  # game_id, player_id, team_id, player_name, pts, reb
+    # 11 Duke players, 3 games each: player 100+k averages k points and 10-k rebounds
+    *[(g, 100 + k, 150, f'Player {100 + k}', k, 10 - k) for k in range(11) for g in (10, 11, 12)],
+    # left out of /leaders despite scoring more: only 2 games, and a non-ACC player
+    (1, 200, 258, 'Two Games', 30, 30), (3, 200, 258, 'Two Games', 30, 30),
+    *[(g, 300, 47, 'Howard Star', 40, 40) for g in (10, 11, 12)],
+]
 RATINGS = [  # torvik_name, snapshot_date, adjoe, adjde, barthag  (Duke favored on Nov 10, Virginia on Nov 28)
     ('Virginia', '2026-11-10', 120.0, 95.0, 0.93), ('Duke', '2026-11-10', 121.0, 92.0, 0.96),
     ('Howard', '2026-11-10', 98.0, 110.0, 0.21),
@@ -65,6 +72,8 @@ def client(tmp_path, monkeypatch):
     con.executemany('INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', GAMES)
     con.executemany('INSERT INTO team_games (game_id, team_id, opponent_id, site, pts_for, pts_against, margin, won) '
                     'VALUES (?, ?, ?, ?, ?, ?, ?, ?)', TEAM_GAMES)
+    con.executemany('INSERT INTO player_games (game_id, player_id, team_id, player_name, pts, reb) '
+                    'VALUES (?, ?, ?, ?, ?, ?)', PLAYER_GAMES)
     con.executemany('INSERT INTO ratings (torvik_name, snapshot_date, adjoe, adjde, barthag) VALUES (?, ?, ?, ?, ?)',
                     RATINGS)
     con.commit()
@@ -203,3 +212,22 @@ def test_teams_lists_every_acc_team_with_record_rating_schedule_and_label(client
         {'team': 'Virginia', 'team_id': 258, 'wins': 2, 'losses': 0, 'win_pct': 1.0, 'adj_em': 28.0,
          'avg_opp_barthag': 0.56, 'label': 'proven'},
     ]
+
+
+def test_leaders_are_the_top_ten_acc_players_per_game_with_three_or_more_games(client):
+    r = client.get('/leaders', params={'stat': 'points'})
+    assert r.status_code == 200
+    body = r.json()
+    assert body[0] == {'player': 'Player 110', 'team': 'Duke', 'games': 3, 'per_game': 10.0}
+    assert [(p['player'], p['per_game']) for p in body] == [(f'Player {100 + k}', float(k)) for k in range(10, 0, -1)]
+
+
+def test_leaders_for_another_stat_use_that_column(client):
+    assert client.get('/leaders', params={'stat': 'rebounds'}).json()[0]['player'] == 'Player 100'
+
+
+@pytest.mark.parametrize('bad', ['dunks', 'pts', '', 'points; DROP TABLE player_games'])
+def test_leaders_for_an_unknown_stat_is_400(client, bad):
+    r = client.get('/leaders', params={'stat': bad})
+    assert r.status_code == 400
+    assert r.json() == {'detail': 'stat must be one of: points, rebounds, assists, steals, blocks'}

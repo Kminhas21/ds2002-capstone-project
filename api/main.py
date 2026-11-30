@@ -150,3 +150,25 @@ def teams():
         else:
             r["label"] = "battle-tested"
     return rows
+
+
+STATS = {"points": "pts", "rebounds": "reb", "assists": "ast", "steals": "stl", "blocks": "blk"}
+
+
+@app.get("/leaders")
+def leaders(stat: str):
+    """Top 10 ACC players per game in one stat, among players with at least 3 games."""
+    if stat not in STATS:
+        raise HTTPException(status_code=400, detail=f"stat must be one of: {', '.join(STATS)}")
+    column = STATS[stat]  # from the fixed dict above, never from the request
+    return query(
+        f"""SELECT pg.player_name AS player, t.espn_name AS team, COUNT(*) AS games,
+                   ROUND(AVG(pg.{column}), 2) AS per_game
+            FROM player_games pg
+            JOIN teams t ON t.team_id = pg.team_id
+            WHERE t.is_acc = 1
+            GROUP BY pg.player_id, pg.team_id
+            HAVING COUNT(*) >= 3
+            ORDER BY per_game DESC, player
+            LIMIT 10"""
+    )
