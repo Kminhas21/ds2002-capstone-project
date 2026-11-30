@@ -123,7 +123,8 @@ def teams():
         f"""SELECT t.espn_name AS team, t.team_id,
                    COALESCE(SUM(tg.won), 0) AS wins, COUNT(tg.game_id) - COALESCE(SUM(tg.won), 0) AS losses,
                    ROUND(r.adjoe - r.adjde, 2) AS adj_em,
-                   ROUND(AVG(opp.barthag), 3) AS avg_opp_barthag  -- AVG skips unrated opponents
+                   ROUND(AVG(opp.barthag), 3) AS avg_opp_barthag,  -- AVG skips unrated opponents
+                   AVG(opp.barthag) AS schedule  -- unrounded, so ranking ties only on truly equal schedules
             FROM teams t
             LEFT JOIN ratings r ON r.torvik_name = t.torvik_name AND r.snapshot_date = {NEWEST}
             LEFT JOIN team_games tg ON tg.team_id = t.team_id
@@ -134,7 +135,7 @@ def teams():
             ORDER BY t.espn_name"""
     )
     # schedule rank among the ACC teams, hardest first; a team with no rated opponents ranks last
-    by_schedule = sorted(rows, key=lambda r: (r["avg_opp_barthag"] is None, -(r["avg_opp_barthag"] or 0)))
+    by_schedule = sorted(rows, key=lambda r: (r["schedule"] is None, -(r["schedule"] or 0)))
     n = len(rows)
     for rank, r in enumerate(by_schedule, start=1):
         games = r["wins"] + r["losses"]
@@ -149,6 +150,7 @@ def teams():
             r["label"] = "record flatters"
         else:
             r["label"] = "battle-tested"
+        del r["schedule"]
     return rows
 
 
@@ -162,13 +164,13 @@ def leaders(stat: str):
         raise HTTPException(status_code=400, detail=f"stat must be one of: {', '.join(STATS)}")
     column = STATS[stat]  # from the fixed dict above, never from the request
     return query(
-        f"""SELECT pg.player_name AS player, t.espn_name AS team, COUNT(*) AS games,
+        f"""SELECT pg.player_name AS player, t.espn_name AS team, COUNT(pg.{column}) AS games,  -- games with the stat recorded
                    ROUND(AVG(pg.{column}), 2) AS per_game
             FROM player_games pg
             JOIN teams t ON t.team_id = pg.team_id
             WHERE t.is_acc = 1
             GROUP BY pg.player_id, pg.team_id
-            HAVING COUNT(*) >= 3
-            ORDER BY per_game DESC, player
+            HAVING COUNT(pg.{column}) >= 3
+            ORDER BY AVG(pg.{column}) DESC, player, pg.player_id
             LIMIT 10"""
     )

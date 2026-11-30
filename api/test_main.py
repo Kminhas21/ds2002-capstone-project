@@ -47,12 +47,17 @@ TEAM_GAMES = [  # game_id, team_id, opponent_id, site, pts_for, pts_against, mar
     (23, 228, 47, 'home', 70, 60, 10, 1), (23, 47, 228, 'away', 60, 70, -10, 0),
     (24, 47, 228, 'home', 70, 60, 10, 1), (24, 228, 47, 'away', 60, 70, -10, 0),
 ]
-PLAYER_GAMES = [  # game_id, player_id, team_id, player_name, pts, reb
+PLAYER_GAMES = [(*row, 0, 0, 0) for row in [  # game_id, player_id, team_id, player_name, pts, reb (ast, stl, blk = 0)
     # 11 Duke players, 3 games each: player 100+k averages k points and 10-k rebounds
     *[(g, 100 + k, 150, f'Player {100 + k}', k, 10 - k) for k in range(11) for g in (10, 11, 12)],
     # left out of /leaders despite scoring more: only 2 games, and a non-ACC player
     (1, 200, 258, 'Two Games', 30, 30), (3, 200, 258, 'Two Games', 30, 30),
     *[(g, 300, 47, 'Howard Star', 40, 40) for g in (10, 11, 12)],
+]] + [
+    # game_id, player_id, team_id, player_name, pts, reb, ast, stl, blk
+    *[(g, 400, 150, 'All Around', 0, 0, 21, 22, 23) for g in (10, 11, 12)],  # leads only assists, steals, blocks
+    (10, 500, 150, 'Spotty', 0, 0, 0, 0, 30),  # blocks recorded in 1 of 3 games: too few for blocks
+    (11, 500, 150, 'Spotty', 0, 0, 0, 0, None), (12, 500, 150, 'Spotty', 0, 0, 0, 0, None),
 ]
 RATINGS = [  # torvik_name, snapshot_date, adjoe, adjde, barthag  (Duke favored on Nov 10, Virginia on Nov 28)
     ('Virginia', '2026-11-10', 120.0, 95.0, 0.93), ('Duke', '2026-11-10', 121.0, 92.0, 0.96),
@@ -72,8 +77,8 @@ def client(tmp_path, monkeypatch):
     con.executemany('INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', GAMES)
     con.executemany('INSERT INTO team_games (game_id, team_id, opponent_id, site, pts_for, pts_against, margin, won) '
                     'VALUES (?, ?, ?, ?, ?, ?, ?, ?)', TEAM_GAMES)
-    con.executemany('INSERT INTO player_games (game_id, player_id, team_id, player_name, pts, reb) '
-                    'VALUES (?, ?, ?, ?, ?, ?)', PLAYER_GAMES)
+    con.executemany('INSERT INTO player_games (game_id, player_id, team_id, player_name, pts, reb, ast, stl, blk) '
+                    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', PLAYER_GAMES)
     con.executemany('INSERT INTO ratings (torvik_name, snapshot_date, adjoe, adjde, barthag) VALUES (?, ?, ?, ?, ?)',
                     RATINGS)
     con.commit()
@@ -231,3 +236,13 @@ def test_leaders_for_an_unknown_stat_is_400(client, bad):
     r = client.get('/leaders', params={'stat': bad})
     assert r.status_code == 400
     assert r.json() == {'detail': 'stat must be one of: points, rebounds, assists, steals, blocks'}
+
+
+@pytest.mark.parametrize('stat, per_game', [('assists', 21.0), ('steals', 22.0), ('blocks', 23.0)])
+def test_each_stat_reads_its_own_column(client, stat, per_game):
+    top = client.get('/leaders', params={'stat': stat}).json()[0]
+    assert (top['player'], top['per_game'], top['games']) == ('All Around', per_game, 3)
+
+
+def test_a_player_counts_only_games_where_the_stat_was_recorded(client):
+    assert 'Spotty' not in [p['player'] for p in client.get('/leaders', params={'stat': 'blocks'}).json()]
