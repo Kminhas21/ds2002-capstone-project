@@ -52,6 +52,18 @@ Do not rename columns or add tables without telling Kabir. The SQL questions and
 - The 18 ACC names as Torvik spells them: Boston College, California, Clemson, Duke, Florida St., Georgia Tech, Louisville, Miami FL, N.C. State, North Carolina, Notre Dame, Pittsburgh, SMU, Stanford, Syracuse, Virginia, Virginia Tech, Wake Forest.
 - `ratings.torvik_name` uses exactly these spellings. `teams.torvik_name` must match them character for character.
 - Non-Division I opponents have no Torvik row. Give them a `teams` row with `torvik_name` = NULL.
+- Name pairs already found in a one-week practice run (Nov 22-28, 56 teams). The automatic match (exact name, then "State" -> "St.") missed these, so map them by hand:
+
+  | ESPN `location` | Torvik `team` |
+  |---|---|
+  | NC State | N.C. State |
+  | Miami | Miami FL |
+  | Florida State | Florida St. |
+  | Ole Miss | Mississippi |
+  | UAlbany | Albany |
+  | UConn | Connecticut |
+
+  Map these exactly, not with "contains": Torvik also has Mississippi St., Mississippi Valley St., Southern Miss and Central Connecticut. The full season has more opponents, so expect more pairs like these. A missed Division I opponent quietly counts as unrated, and `/matchup` would say "no Torvik rating" for it.
 - Crosswalk checks the brief requires: all 18 ACC schools matched, and no two ESPN teams point to the same Torvik name. Print the unmatched names before and after your manual fixes.
 
 **ESPN (Russell)**
