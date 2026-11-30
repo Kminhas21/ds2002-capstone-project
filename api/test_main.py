@@ -60,3 +60,16 @@ def test_games_with_a_malformed_date_is_400(client, bad):
     r = client.get('/games', params={'date': bad})
     assert r.status_code == 400
     assert 'YYYY-MM-DD' in r.json()['detail']
+
+
+def test_games_at_a_neutral_site_says_so(client):
+    r = client.get('/games', params={'date': '2026-11-20'})
+    assert r.json() == [{'game_id': 3, 'game_date': '2026-11-20', 'home_team': 'Duke', 'home_score': 70,
+                         'away_team': 'Virginia', 'away_score': 72, 'neutral': True}]
+
+
+def test_missing_database_is_a_readable_503(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, 'DB_PATH', tmp_path / 'not_uploaded.db')
+    r = client.get('/games', params={'date': '2026-11-14'})
+    assert r.status_code == 503
+    assert r.json() == {'detail': 'database unavailable'}

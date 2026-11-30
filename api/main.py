@@ -15,7 +15,10 @@ app = FastAPI(title="ACC Reality Check")
 
 def query(sql, params=()):
     """Run one read-only query; every value from a request goes in params, never in sql."""
-    con = sqlite3.connect(f"{DB_PATH.as_uri()}?mode=ro", uri=True)  # read-only: a missing db errors instead of being created
+    try:
+        con = sqlite3.connect(f"{DB_PATH.as_uri()}?mode=ro", uri=True)  # read-only: a missing db errors instead of being created
+    except sqlite3.OperationalError:  # acc.db not uploaded next to main.py
+        raise HTTPException(status_code=503, detail="database unavailable")
     con.row_factory = sqlite3.Row
     try:
         return [dict(row) for row in con.execute(sql, params)]
