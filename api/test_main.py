@@ -22,17 +22,22 @@ GAMES = [  # game_id, game_date (Eastern), start_utc, home_id, away_id, home_sco
     (1, '2026-11-14', '2026-11-15T00:00Z', 258, 47, 80, 61, 0, 0),
     (2, '2026-11-14', '2026-11-14T21:00Z', 150, 9001, 95, 50, 0, 0),
     (3, '2026-11-20', '2026-11-21T00:30Z', 150, 258, 70, 72, 1, 1),
+] + [  # six Duke home games against Howard, two on Nov 25, so last_five has to cut and order
+    (10 + i, day, utc, 150, 47, 60 + i, 50, 0, 0) for i, (day, utc) in enumerate([
+        ('2026-11-21', '2026-11-22T00:00Z'), ('2026-11-22', '2026-11-23T00:00Z'), ('2026-11-23', '2026-11-24T00:00Z'),
+        ('2026-11-24', '2026-11-25T00:00Z'), ('2026-11-25', '2026-11-25T17:00Z'), ('2026-11-25', '2026-11-26T00:00Z')])
 ]
 TEAM_GAMES = [  # game_id, team_id, opponent_id, site, pts_for, pts_against, margin, won
     (1, 258, 47, 'home', 80, 61, 19, 1), (1, 47, 258, 'away', 61, 80, -19, 0),
     (2, 150, 9001, 'home', 95, 50, 45, 1), (2, 9001, 150, 'away', 50, 95, -45, 0),
     (3, 150, 258, 'neutral', 70, 72, -2, 0), (3, 258, 150, 'neutral', 72, 70, 2, 1),
-]
+] + [row for i in range(6) for row in ((10 + i, 150, 47, 'home', 60 + i, 50, 10 + i, 1),
+                                        (10 + i, 47, 150, 'away', 50, 60 + i, -10 - i, 0))]
 RATINGS = [  # torvik_name, snapshot_date, adjoe, adjde, barthag  (Duke favored on Nov 10, Virginia on Nov 28)
     ('Virginia', '2026-11-10', 120.0, 95.0, 0.93), ('Duke', '2026-11-10', 121.0, 92.0, 0.96),
     ('Howard', '2026-11-10', 98.0, 110.0, 0.21),
     ('Virginia', '2026-11-28', 124.0, 96.0, 0.95), ('Duke', '2026-11-28', 121.0, 94.0, 0.94),
-    ('Howard', '2026-11-28', 97.0, 111.0, 0.18),
+    ('Howard', '2026-11-28', 97.3, 111.1, 0.18),  # decimals: 97.3 - 111.1 is -13.799999999999997 in floats
 ]
 
 
@@ -126,7 +131,7 @@ def test_unrated_team_has_record_but_no_rating(client):
 
 
 def test_matchup_uses_the_newest_ratings(client):
-    r = client.get('/matchup', params={'a': 'duke', 'b': 'Virginia'})
+    r = client.get('/matchup', params={'a': 'duke', 'b': 'Virginia'})  # favorite is b
     assert r.status_code == 200
     assert r.json() == {
         'snapshot_date': '2026-11-28',
@@ -150,3 +155,18 @@ def test_matchup_with_an_unknown_or_unrated_team_is_404(client, a, b, detail):
 def test_matchup_with_equal_barthag_has_no_favorite(client):
     body = client.get('/matchup', params={'a': 'Duke', 'b': '150'}).json()
     assert (body['favorite'], body['adj_em_gap']) == (None, 0.0)
+
+
+def test_matchup_favorite_can_be_a_and_numbers_are_rounded(client):
+    body = client.get('/matchup', params={'a': 'Virginia', 'b': 'Howard'}).json()
+    assert (body['favorite'], body['b']['adj_em'], body['adj_em_gap']) == ('Virginia', -13.8, 41.8)
+
+
+def test_team_rating_is_rounded(client):
+    assert client.get('/teams/howard').json()['adj_em'] == -13.8
+
+
+def test_last_five_is_the_five_newest_games_latest_tipoff_first(client):
+    games = client.get('/teams/duke').json()['last_five']
+    assert [(g['game_date'], g['pts_for']) for g in games] == [
+        ('2026-11-25', 65), ('2026-11-25', 64), ('2026-11-24', 63), ('2026-11-23', 62), ('2026-11-22', 61)]

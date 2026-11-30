@@ -56,7 +56,8 @@ def find_team(team):
     """A team row by ESPN name (any case) or ESPN id, or 404."""
     rows = query(
         "SELECT team_id, espn_name, torvik_name, is_acc FROM teams "
-        "WHERE lower(espn_name) = lower(?) OR CAST(team_id AS TEXT) = ?",
+        "WHERE lower(espn_name) = lower(?) OR CAST(team_id AS TEXT) = ? "
+        "ORDER BY is_acc DESC, team_id",  # a shared name resolves the same way every time
         (team, team),
     )
     if not rows:
@@ -70,7 +71,7 @@ def team_summary(team: str):
     t = find_team(team)
     summary = query(
         f"""SELECT COALESCE(SUM(tg.won), 0) AS wins, COUNT(tg.game_id) - COALESCE(SUM(tg.won), 0) AS losses,
-                   r.snapshot_date, r.adjoe - r.adjde AS adj_em, r.barthag
+                   r.snapshot_date, ROUND(r.adjoe - r.adjde, 2) AS adj_em, r.barthag
             FROM teams t
             LEFT JOIN team_games tg ON tg.team_id = t.team_id
             LEFT JOIN ratings r ON r.torvik_name = t.torvik_name AND r.snapshot_date = {NEWEST}
@@ -95,7 +96,7 @@ def current_rating(team):
     """A team's newest Torvik ratings, or 404 if the team is unknown or unrated."""
     t = find_team(team)
     rows = query(
-        f"SELECT snapshot_date, adjoe, adjde, adjoe - adjde AS adj_em, barthag "
+        f"SELECT snapshot_date, adjoe, adjde, ROUND(adjoe - adjde, 2) AS adj_em, barthag "
         f"FROM ratings WHERE torvik_name = ? AND snapshot_date = {NEWEST}",
         (t["torvik_name"],),
     )
@@ -112,4 +113,4 @@ def matchup(a: str, b: str):
     rb.pop("snapshot_date")
     favorite = ra["team"] if ra["barthag"] > rb["barthag"] else rb["team"] if rb["barthag"] > ra["barthag"] else None
     return {"snapshot_date": snapshot_date, "a": ra, "b": rb, "favorite": favorite,
-            "adj_em_gap": abs(ra["adj_em"] - rb["adj_em"])}
+            "adj_em_gap": round(abs(ra["adj_em"] - rb["adj_em"]), 2)}
