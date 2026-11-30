@@ -41,7 +41,19 @@ TODO
 
 ## API
 
-Live at https://kminhas21.pythonanywhere.com (routes: TODO)
+Live at **https://kminhas21.pythonanywhere.com** (interactive docs at [/docs](https://kminhas21.pythonanywhere.com/docs)). It reads only `acc.db` and never calls Torvik or ESPN.
+
+| Route | Returns |
+|---|---|
+| `/teams` | All 18 ACC teams: record, win %, efficiency margin (newest snapshot), average opponent Barthag, and a label: *proven*, *battle-tested*, *record flatters* or *unbeaten, soft schedule* |
+| `/teams/{team}` | One team (ESPN name in any case, or ESPN id): record, current rating, last five games. Unknown team: 404 |
+| `/games?date=YYYY-MM-DD` | Every game on that Eastern date with both teams and scores. Bad date: 400 |
+| `/matchup?a=...&b=...` | Both teams' current ratings, the favorite (higher Barthag) and the efficiency-margin gap. Unknown or unrated team: 404 |
+| `/leaders?stat=...` | Top 10 ACC players per game (3+ games) in points, rebounds, assists, steals or blocks. Any other stat: 400 |
+
+Every query uses `?` placeholders. Tests: `.venv\Scripts\python -m pytest api` (fixture database built from `sql/schema.sql`).
+
+To redeploy after `acc.db` changes: upload it to `~/my_fastapi/` and run `pa website reload --domain kminhas21.pythonanywhere.com`.
 
 ## Reflection
 
