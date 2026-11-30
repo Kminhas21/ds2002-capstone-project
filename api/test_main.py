@@ -123,3 +123,30 @@ def test_sql_in_a_team_name_is_404_and_changes_nothing(client, attack):
 def test_unrated_team_has_record_but_no_rating(client):
     body = client.get('/teams/bridgewater').json()
     assert (body['wins'], body['losses'], body['adj_em'], body['barthag']) == (0, 1, None, None)
+
+
+def test_matchup_uses_the_newest_ratings(client):
+    r = client.get('/matchup', params={'a': 'duke', 'b': 'Virginia'})
+    assert r.status_code == 200
+    assert r.json() == {
+        'snapshot_date': '2026-11-28',
+        'a': {'team': 'Duke', 'adjoe': 121.0, 'adjde': 94.0, 'adj_em': 27.0, 'barthag': 0.94},
+        'b': {'team': 'Virginia', 'adjoe': 124.0, 'adjde': 96.0, 'adj_em': 28.0, 'barthag': 0.95},
+        'favorite': 'Virginia',  # on Nov 10 it would have been Duke
+        'adj_em_gap': 1.0,
+    }
+
+
+@pytest.mark.parametrize('a, b, detail', [
+    ('Gonzaga', 'Duke', 'unknown team: Gonzaga'),
+    ('Duke', 'Bridgewater', 'no Torvik rating for Bridgewater'),
+])
+def test_matchup_with_an_unknown_or_unrated_team_is_404(client, a, b, detail):
+    r = client.get('/matchup', params={'a': a, 'b': b})
+    assert r.status_code == 404
+    assert r.json() == {'detail': detail}
+
+
+def test_matchup_with_equal_barthag_has_no_favorite(client):
+    body = client.get('/matchup', params={'a': 'Duke', 'b': '150'}).json()
+    assert (body['favorite'], body['adj_em_gap']) == (None, 0.0)

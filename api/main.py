@@ -89,3 +89,27 @@ def team_summary(team: str):
     )
     return {"team": t["espn_name"], "team_id": t["team_id"], "is_acc": bool(t["is_acc"]), **summary,
             "last_five": last_five}
+
+
+def current_rating(team):
+    """A team's newest Torvik ratings, or 404 if the team is unknown or unrated."""
+    t = find_team(team)
+    rows = query(
+        f"SELECT snapshot_date, adjoe, adjde, adjoe - adjde AS adj_em, barthag "
+        f"FROM ratings WHERE torvik_name = ? AND snapshot_date = {NEWEST}",
+        (t["torvik_name"],),
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"no Torvik rating for {t['espn_name']}")
+    return {"team": t["espn_name"], **rows[0]}
+
+
+@app.get("/matchup")
+def matchup(a: str, b: str):
+    """Both teams' current ratings, the favorite (higher Barthag) and the efficiency-margin gap."""
+    ra, rb = current_rating(a), current_rating(b)
+    snapshot_date = ra.pop("snapshot_date")
+    rb.pop("snapshot_date")
+    favorite = ra["team"] if ra["barthag"] > rb["barthag"] else rb["team"] if rb["barthag"] > ra["barthag"] else None
+    return {"snapshot_date": snapshot_date, "a": ra, "b": rb, "favorite": favorite,
+            "adj_em_gap": abs(ra["adj_em"] - rb["adj_em"])}
