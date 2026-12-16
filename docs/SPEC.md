@@ -102,8 +102,8 @@ CREATE TABLE IF NOT EXISTS player_games (
 **Loading.** Tables are created with `CREATE TABLE IF NOT EXISTS` and filled with `INSERT OR REPLACE` using explicit column lists, never `DROP`. Foreign keys are declared but not enforced; an orphan-check query replaces enforcement. Points come from the ESPN scoreboard score, because the team box score has no points field.
 
 **Ratings backfill.**
-- One time-machine file per date from Nov 1 to the latest file available. The JSON has no header, so columns are named from the live CSV header (they were checked to line up).
-- Each raw file is saved per date and reused when it exists. The code decompresses only when the first bytes are the gzip signature, and skips any body that isn't JSON (an unpublished day returns HTML with status 200).
+- Torvik's season zip holds one CSV with a `date` column and one row per team per day, from Nov 1 to the newest day available.
+- The zip is saved in the repo and reused. `REFRESH_TORVIK = True` downloads a new one, and a response that isn't a zip raises an error before the saved copy is replaced.
 - Only time-machine data goes into `ratings`. The live CSV is saved raw and used as a cross-check only.
 - The backfill goes in the decision log.
 
