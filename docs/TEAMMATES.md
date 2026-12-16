@@ -22,7 +22,7 @@ Open any notebook and pick the `ds2002-capstone` kernel. To check that everythin
 | The database | `acc.db` | All six tables created. `ratings` is full: 365 teams x one snapshot per day from Nov 1 |
 | The table definitions | `sql/schema.sql` | **The contract.** Your loaders write into these exact columns |
 | The decisions behind them | `docs/SPEC.md` | Why each table looks the way it does, date rules, API behavior |
-| Torvik snapshots | `data/raw/torvik/` | One saved file per day. Notebook 01 downloads new days when rerun |
+| Torvik snapshots | `data/raw/torvik/` | One zip with every day from Nov 1. To get newer days, set `REFRESH_TORVIK = True` in notebook 01, run it once, set it back, then run notebook 03 |
 | Working examples | `notebooks/scratch/01-03` | Save-then-reuse downloads (01), build the db (02), load with a rerun proof (03) |
 
 ## 3. Who does what
@@ -49,6 +49,7 @@ Do not rename columns or add tables without telling Kabir. The SQL questions and
 ## 5. Facts already checked (so you don't have to)
 
 **Torvik (Todd)**
+- **`410 Gone` from Torvik?** They stopped serving one file per day. Pull the latest code: it now uses their season zip, saved in the repo. You don't need any download for the crosswalk: `SELECT DISTINCT torvik_name FROM ratings` on `acc.db` lists every Torvik name.
 - The 18 ACC names as Torvik spells them: Boston College, California, Clemson, Duke, Florida St., Georgia Tech, Louisville, Miami FL, N.C. State, North Carolina, Notre Dame, Pittsburgh, SMU, Stanford, Syracuse, Virginia, Virginia Tech, Wake Forest.
 - `ratings.torvik_name` uses exactly these spellings. `teams.torvik_name` must match them character for character.
 - Non-Division I opponents have no Torvik row. Give them a `teams` row with `torvik_name` = NULL.
@@ -77,7 +78,7 @@ Do not rename columns or add tables without telling Kabir. The SQL questions and
 - Keep only games where `status.type.completed` is true.
 - Player stats are a list in the same order as `keys`. Skip players with `didNotPlay` true. Save missing minutes as NULL (`None`), not an empty string.
 - `possessions` = the average of both teams' `FGA - OREB + TO + 0.475 * FTA`, so both rows of a game get the same value.
-- Save every raw response under `data/raw/espn/scoreboard/` and `data/raw/espn/summary/`, and read the saved copy when it exists (see `get_snapshot` in notebook 01). That folder is not committed because it is large.
+- Save every raw response under `data/raw/espn/scoreboard/` and `data/raw/espn/summary/`, and read the saved copy when it exists (see `get_bundle` in notebook 01). **Commit that folder:** the TA said Dec 15 that Restart and Run All must work from the repo alone. Save each file gzipped (`gzip.compress(r.content)`, name ending `.json.gz`); a summary shrinks from about 460 KB to 40 KB, so the season is roughly 10 MB.
 
 ## 6. Team conventions
 

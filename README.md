@@ -15,13 +15,14 @@ DS2002 capstone (Fall 2026). Which ACC men's basketball teams are as good as the
 | `docs/SPEC.md` | Team contract: table columns, keys, date rules, API behavior |
 | `api/` | FastAPI app (`main.py`, `requirements.txt`) deployed to PythonAnywhere |
 | `notebooks/scratch/` | Working notebooks, in the order the work was done |
-| `data/raw/torvik/` | Saved Torvik ratings snapshots, one file per date |
-| `data/raw/espn/` | Saved ESPN scoreboard and summary JSON (not committed; rebuilt by the notebook) |
+| `data/raw/torvik/` | Saved Torvik files: the season zip (one snapshot per day from Nov 1) and dated copies of the live CSV |
+| `data/raw/espn/` | Saved ESPN scoreboard and summary JSON, gzipped |
 | `2026-11-*.ipynb`, `DESCRIPTION.md`, PDF | Course-supplied brief and check-in notebooks |
 
 ## Sources
 
-- Torvik ratings: `https://barttorvik.com/2027_team_results.csv` (dated snapshots: TODO)
+- Torvik ratings: `https://barttorvik.com/2027_team_results.csv` (pulled Nov 29, Nov 30 and Dec 16)
+- Torvik daily archive: `https://barttorvik.com/timemachine/bundles/2027_team_results_daily.zip` (pulled Dec 16; one snapshot per day, Nov 1 to Dec 15)
 - ESPN scoreboard and summary: `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/` (pulled through: TODO)
 
 ## How to run
@@ -33,7 +34,7 @@ pip install -r requirements.txt
 python -m ipykernel install --user --name ds2002-capstone
 ```
 
-Open `acc_reality_check.ipynb`, pick the `ds2002-capstone` kernel, and run Restart Kernel and Run All.
+Open `acc_reality_check.ipynb`, pick the `ds2002-capstone` kernel, and run Restart Kernel and Run All. Torvik data is read from the files saved in this repo, so it needs no download; set `REFRESH_TORVIK = True` in the setup cell to pull newer ratings.
 
 ## Database tables
 

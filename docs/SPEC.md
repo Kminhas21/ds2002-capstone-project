@@ -19,7 +19,7 @@ The team has to answer six questions with SQL against `acc.db` and publish the r
 2. As a teammate, I want the schema to state the primary key of every table, so that `INSERT OR REPLACE` can never create duplicates.
 3. As Kabir, I want daily Torvik snapshots from Nov 1 onward, so that Q6 can use the rating from before each game.
 4. As Kabir, I want every downloaded snapshot saved to disk and reused on later runs, so that reruns don't call Torvik again.
-5. As Kabir, I want snapshots that come back as HTML instead of JSON to be skipped and logged, so that an unpublished day can't corrupt the table.
+5. As Kabir, I want a download that comes back as an error page to fail before it replaces the saved file, so that a bad response can't corrupt the table.
 6. As a grader, I want the live Torvik CSV pulled and compared with the matching time-machine file, so that I can see the backfill matches the official source.
 7. As a grader, I want to see that loading twice leaves every row count unchanged, so that I know the load is safe to rerun.
 8. As a grader, I want a check that finds rows pointing at teams or games that don't exist, so that I know the joins are complete.
@@ -164,4 +164,5 @@ CREATE TABLE IF NOT EXISTS player_games (
 ## Further Notes
 
 - The scoreboard with `groups=2` was checked against the full Division I scoreboard on Nov 10, 14 and 25: it returned every ACC game each day (Nov 14 really had only 3).
-- Today's time-machine file was not published yet when checked (Nov 29), so the backfill end date moves forward as days are published.
+- Torvik stopped serving one time-machine file per day (`410 Gone`, found Dec 16). The backfill now reads its season zip, which matches our 29 saved daily files to 4 decimals.
+- Course staff (Dec 15): Restart and Run All must work from the repo alone, so raw Torvik and ESPN files are committed and notebooks read the saved copies.
