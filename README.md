@@ -58,7 +58,7 @@ To redeploy after `acc.db` changes: upload it to `~/my_fastapi/` and run `pa web
 
 ## Reflection
 
-TODO (at the end of the notebook)
+At the end of the notebook
 
 ## Presentation
 
