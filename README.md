@@ -38,7 +38,18 @@ Open `acc_reality_check.ipynb`, pick the `ds2002-capstone` kernel, and run Resta
 
 ## Database tables
 
-TODO
+## Database tables
+
+| Table | Only one of each row for | Primary key | # of Rows | What it holds |
+|---|---|---|---|---|
+| `teams` | team | `team_id` (ESPN id) | 170 | Every team in our games ESPN name, Torvik name, and is_acc flag |
+| `team_crosswalk` | source spelling | `(source, source_name)` | 339 | Which ESPN or Torvik spelling belongs to which team_id |
+| `ratings` | team per snapshot date | `(torvik_name, snapshot_date)` | 16,425 | Torvik values for every D1 team, one snapshot per day with conf, record, adjoe, adjde, barthag, barthag_rank, adjt, sos, wab |
+| `games` | game | `game_id` (ESPN event id) | 214 | Finished games with an ACC team holding Eastern game date, UTC start time, home and away teams and scores, neutral site flag, and a conference game flag |
+| `team_games` | team per game | `(game_id, team_id)` | 428 | Each game from both sides with opponent, site, points for and against, margin, win flag, box score totals (FGM/FGA, 3PM/3PA, FTM/FTA, rebounds, assists, steals, blocks, turnovers) and estimated possessions |
+| `player_games` | player per game | `(game_id, player_id)` | 4,644 | Player box scores with name, team, starter flag, minutes, points, rebounds, assists, steals, blocks, turnovers |
+
+`team_games` has exactly two rows per game. Possessions use FGA − OREB + TO + 0.475 × FTA, averaged over both teams.
 
 ## API
 
