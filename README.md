@@ -21,9 +21,9 @@ DS2002 capstone (Fall 2026). Which ACC men's basketball teams are as good as the
 
 ## Sources
 
-- Torvik ratings: `https://barttorvik.com/2027_team_results.csv` (pulled Nov 29, Nov 30 and Dec 16)
-- Torvik daily archive: `https://barttorvik.com/timemachine/bundles/2027_team_results_daily.zip` (pulled Dec 16; one snapshot per day, Nov 1 to Dec 15)
-- ESPN scoreboard and summary: `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/` (pulled through: TODO)
+- Torvik ratings: `https://barttorvik.com/2027_team_results.csv` (pulled Nov 29, Nov 30 and Dec 15)
+- Torvik daily archive: `https://barttorvik.com/timemachine/bundles/2027_team_results_daily.zip` (pulled Dec 18; one snapshot per day, Nov 1 to Dec 75)
+- ESPN scoreboard and summary: `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/` (pulled through: Dec 17)
 
 ## How to run
 
@@ -35,8 +35,6 @@ python -m ipykernel install --user --name ds2002-capstone
 ```
 
 Open `acc_reality_check.ipynb`, pick the `ds2002-capstone` kernel, and run Restart Kernel and Run All. Torvik data is read from the files saved in this repo, so it needs no download; set `REFRESH_TORVIK = True` in the setup cell to pull newer ratings.
-
-## Database tables
 
 ## Database tables
 
