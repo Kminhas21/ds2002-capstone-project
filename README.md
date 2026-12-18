@@ -67,8 +67,32 @@ To redeploy after `acc.db` changes: upload it to `~/my_fastapi/` and run `pa web
 
 ## Reflection
 
-At the end of the notebook
+## Question 1
+The crosswalk. Which names failed to match, how did you fix them, and what would have happened to your answers if one ACC school had gone unmatched?
+
+The names that failed to match were Miami -> Miami FL, Ole Miss -> Mississippi, UConn -> Connecticut, American University -> American, Long Island University -> LIU, Loyola Maryland -> Loyola MD, SE Louisiana -> Southeastern Louisiana, Texas A&M-Corpus Christi -> Texas A&M Corpus Chris, and UAlbany -> Albany.
+We made a manual list of these matches in order to apply it to our database. Since we match schools to the ACC from the match, an unmatched Miami would have been dropped from the ACC entirely making all of our later data invalid and our question answers wrong. They also would have been treated as the worst team in the country and all their wins would have been counted as upsets for question 6.
+    
+## Question 2
+A pipeline decision. Choose one decision, such as how you handled unrated opponents, how you estimated possessions, or how you assigned game dates. What else could you have done, and how might your results have changed?
+    
+We chose to handle unrated opponents by matching them to the worst possible D1 team rating. We did this because typically a lower division team will be worse than D1 teams so making them appear as the worst made sense. There are outliers to this of course and a particuarly bad D1 team may be worse than some really good lower division teams. Some other ways we could have handled this was looking into the specific unrated teams and assigning them subjective rankings based on our analysis, making them rated 0, or dropping the game entirely. We didint do this because we wanted a simple solution that showed that the game in question was against a bad team. If we had dropped the game entirely it could have raised strenght of opponents for the affected teams, but it also would have taken away a win. The other solutions simply move the rating of the game around based and would have affected the strength of win and record either going higher or lower.
+    
+## Question 3
+Trust. If your pipeline ran automatically every morning for the rest of the season, what would break first, and how would you find out?
+
+The first thing to break would be the Torvik pull, and we know this because it already happened to us. Partway through the project Torvik stopped serving the daily time machine files we were using, and every request started coming back as 410 Gone. We only found out because the notebook crashed on the download, so if this were running automatically every morning it would have just failed with nobody noticing until the answers stopped updating. We fixed it by switching to Torvik's season zip file, which has every day in one file, and we checked it against the daily files we had already saved to make sure the numbers matched. To catch this earlier next time we would check the status of every download and make sure the newest snapshot date is yesterday, and if either check fails the run would stop and send us an alert instead of loading old or missing data.
+
+## Question 4
+Your numbers and Torvik's. Describe a place where your own calculation and Torvik's rating told different stories. Which did you believe, and why?
+
+Syracuse and Louisville were where our numbers and Torvik's told the most different stories. Using our own box score numbers, Syracuse looks like one of the best teams in the ACC with an average margin of +18.8 points a game, scoring 120.7 and allowing 93.2 per 100 possessions. Louisville looks average with a +8.3 margin and an 8-4 record. Torvik flips them, with Louisville 4th in the ACC in adjusted efficiency (25th nationally) and Syracuse only 60th nationally. The difference is the schedule. Syracuse's opponents had the lowest average Barthag in the ACC (0.396) and 7 of their 11 opponents rank outside the top 200, while Louisville played the toughest schedule (0.688) with 7 games against top 50 teams, and all 4 of their losses came against Memphis, Texas, Michigan, and Kentucky. We believe Torvik here because it adjusts for opponent strength and home court and our numbers are raw, so a team that beats up on weak teams will always look better in our numbers than it really is.
+
+## Question 5
+Teamwork. How did your team divide the work, and what would you change with another week?
+
+Kabir set up the project repo, torvik extraction, and API. Todd ran the ESPN extractions, transformed the data, and answered the first two questions. Russell answered questions 3 through 6 and did our final checks and run throughs. With another week we think it could have been very helpful to read everyone in more about what they are doing and how they are doing it just to minimize the time we took trying to understand things that other people had done to do our parts. We also would have liked to made more tests throughout the notebook to ensure everything is running smoothly and to help with debugging, as our Torvik site stopped supporitng the endpoint we used partway through the project and we had to find that error, so planning ahead and making those tests for the future would be very nice.
 
 ## Presentation
 
-TODO video link
+[Presentation Video](https://drive.google.com/file/d/1oHExZVVIEHsdTRRcOThN0Orn6vwJ545_/view?usp=sharing)
