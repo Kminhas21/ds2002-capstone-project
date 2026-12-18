@@ -21,8 +21,8 @@ DS2002 capstone (Fall 2026). Which ACC men's basketball teams are as good as the
 
 ## Sources
 
-- Torvik ratings: `https://barttorvik.com/2027_team_results.csv` (pulled Nov 29, Nov 30 and Dec 15)
-- Torvik daily archive: `https://barttorvik.com/timemachine/bundles/2027_team_results_daily.zip` (pulled Dec 18; one snapshot per day, Nov 1 to Dec 75)
+- Torvik ratings: `https://barttorvik.com/2027_team_results.csv` (pulled Nov 29, Nov 30, Dec 16 and Dec 18)
+- Torvik daily archive: `https://barttorvik.com/timemachine/bundles/2027_team_results_daily.zip` (pulled Dec 18; one snapshot per day, Nov 1 to Dec 17)
 - ESPN scoreboard and summary: `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/` (pulled through: Dec 17)
 
 ## How to run
@@ -51,7 +51,7 @@ Open `acc_reality_check.ipynb`, pick the `ds2002-capstone` kernel, and run Resta
 
 ## API
 
-Live at **https://kminhas21.pythonanywhere.com** (interactive docs at [/docs](https://kminhas21.pythonanywhere.com/docs)). It reads only `acc.db` and never calls Torvik or ESPN. **Status:** until the ESPN games and the name crosswalk are loaded, `acc.db` holds ratings only, so `/teams`, `/games` and `/leaders` return empty lists and team lookups return 404.
+Live at **https://kminhas21.pythonanywhere.com** (interactive docs at [/docs](https://kminhas21.pythonanywhere.com/docs)).
 
 | Route | Returns |
 |---|---|
